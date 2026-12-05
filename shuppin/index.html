@@ -193,7 +193,7 @@ html:not(.embed) #lsOpenStep2{display:none}
 
     <div class="lssec">
       <div class="lslabel">商品名 <span class="lsreq">必須</span></div>
-      <textarea class="lsinput" id="lsName" rows="2" placeholder="例：BLACK TORCH ブラックトーチ (1-5巻) 全5巻セット（セットは冊数を数字で）"></textarea>
+      <textarea class="lsinput" id="lsName" rows="2" placeholder="例：BLACK TORCH ブラックトーチ (1-5巻) 全5巻セット"></textarea>
       <button class="lsbtn sub" id="lsReadName" style="margin-top:8px">📷 写真から商品名を読む</button>
       <div class="lsreadnote" id="lsReadNote" hidden></div>
     </div>
@@ -278,7 +278,7 @@ html:not(.embed) #lsOpenStep2{display:none}
     </div>
 
     <button class="lsbtn sub" id="lsRepass" style="margin-top:14px">合言葉を入れ直す</button>
-    <div class="lsver">出品 v13</div>
+    <div class="lsver">出品 v14</div>
   </div>
 </div>
 
@@ -1030,12 +1030,27 @@ window.addEventListener('beforeunload', function(e){
   e.preventDefault(); e.returnValue = '';
 });
 
-/* セットなのに冊数が数字で入っていない時は止める（2026-12-05）。本以外（N枚・N点・N個）はそのまま通す */
-function lsSetCountMissing(name){
+/* セットの冊数（2026-12-05 v14）。在庫を冊数で数えるため、セットの商品名には冊数を数字で入れる。
+ * 入っていなければアプリが商品名から数えて入れ、出品前の確認で「冊数・タイトルは合っていますか」と聞く。
+ * 返すもの：{ set:セットか, n:冊数(分からなければ0), has:もう数字が入っているか }。本以外（N枚・N点・N個・セット品）はセット扱いしない */
+function lsSetInfo(name){
   var t = String(name || '').normalize('NFKC');
-  if(!/セット|全巻|上下|上・下|上中下|まとめ/.test(t) || /セット品/.test(t)) return '';
-  if(/全\s*\d+\s*[巻冊]|\d+\s*[巻冊]\s*セット|\d+\s*冊|\d+\s*(枚|点|個)/.test(t)) return '';
-  return 'セットは冊数を数字で入れてください（例：全12巻セット／上下なら 全2冊セット）';
+  if(!/セット|全巻|上下|上・下|上中下|まとめ/.test(t) || /セット品|\d+\s*(枚|点|個)/.test(t)) return { set: false, n: 0, has: false };
+  var vols = t.match(/\d{1,3}\s*巻/g) || [], hasRange = /\d{1,3}\s*[-~〜～ー－]\s*\d{1,3}/.test(t);
+  // 「N巻セット」は、巻の数字がそれ1つだけの時に限って冊数と読む（「23巻 26巻 セット」「3-5巻セット」を26冊・5冊と読まない）
+  var m = t.match(/全\s*(\d+)\s*[巻冊]/) || t.match(/(\d+)\s*冊/) || (!hasRange && vols.length < 2 ? t.match(/(\d+)\s*巻\s*セット/) : null);
+  if(m) return { set: true, n: parseInt(m[1], 10), has: true };
+  var n = 0, re = /(\d{1,3})\s*[-~〜～ー－]\s*(\d{1,3})\s*巻?/g, r;
+  while((r = re.exec(t))){ var x = parseInt(r[1], 10), y = parseInt(r[2], 10); if(y > x && y - x < 300) n += y - x + 1; }
+  if(!n && /上[・\s]?中[・\s]?下/.test(t)) n = 3;
+  if(!n && /上[・\s巻]*下/.test(t)) n = 2;
+  if(!n){ var l = t.match(/\d{1,3}\s*巻/g); if(l && l.length >= 2) n = l.length; }
+  return { set: true, n: n, has: false };
+}
+/* 冊数を商品名に入れる：「全巻セット」→「全N巻セット」。無ければ末尾に「全N冊セット」 */
+function lsSetApply(name, n){
+  if(/全巻セット/.test(name)) return name.replace(/全巻セット/, '全' + n + '巻セット');
+  return name.replace(/\s+$/, '') + ' 全' + n + '冊セット';
 }
 $('lsPublish').addEventListener('click', function(){
   var missing = lsMissing();
@@ -1053,14 +1068,26 @@ $('lsPublish').addEventListener('click', function(){
   var sku = String(lsDraft.sku || '').trim();
   var name = lsDraft.name.trim();
   // セットは冊数を数字で入れる（2026-12-05 納豆さん：在庫を冊数で数えるため「全巻セット」だけにしない）
-  var setNg = lsSetCountMissing(name);
-  if(setNg){ toast(setNg); $('lsName').focus(); return; }
+  var si = lsSetInfo(name), setFixed = false;
+  if(si.set && !si.has){
+    var n = si.n;
+    if(!n){
+      var ans = prompt('セットの冊数を数字で入れてください。\n商品名にアプリが入れます。\n\n' + name, '');
+      if(ans === null) return;
+      n = parseInt(String(ans).normalize('NFKC').replace(/[^0-9]/g, ''), 10) || 0;
+      if(n < 2){ toast('冊数は2以上の数字で入れてください'); return; }
+    }
+    name = lsSetApply(name, n); si = { set: true, n: n, has: true }; setFixed = true;
+    lsDraft.name = name; $('lsName').value = name; lsSave();
+  }
   var norm = function(t){ return String(t || '').replace(/\s+/g, ' ').trim(); };
   // 同じ商品名がまだ裏で動いている・確認待ちなら止める（二重出品の防止）
   var dup = lsLogGet().filter(function(r){ return (LS_ACTIVE[r.state] || LS_PROBLEM[r.state]) && norm(r.name) === norm(name); })[0];
   if(dup){ toast('同じ商品名が「最近の出品」に残っています（' + (LS_STATE_LABEL[dup.state] || '') + '）。先にそちらを片付けてください'); return; }
   var retry = !!(lsPendingDraftId && lsPendingName === name);
-  if(!confirm('フリマルに出品します。\n\n' + name + '\n販売価格 ¥' + price.toLocaleString() +
+  if(!confirm('フリマルに出品します。\n\n' + name +
+      (si.set ? '\n\n📚 冊数：' + si.n + '冊' + (setFixed ? '（アプリが商品名に入れました）' : '') + '\nタイトルと冊数は合っていますか？\n' : '') +
+      '\n販売価格 ¥' + price.toLocaleString() +
       '\n赤字ストッパー：' + (akaji !== '' ? '¥' + akaji.toLocaleString() : 'なし') +
       '\n自動値下げ：' + (pr.on ? lsPrSummary() : 'なし') +
       (retry ? '\n\n※前回保存した下書き（ID ' + lsPendingDraftId + '）を出品します' : '') +
