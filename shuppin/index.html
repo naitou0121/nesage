@@ -193,7 +193,7 @@ html:not(.embed) #lsOpenStep2{display:none}
 
     <div class="lssec">
       <div class="lslabel">商品名 <span class="lsreq">必須</span></div>
-      <textarea class="lsinput" id="lsName" rows="2" placeholder="例：BLACK TORCH ブラックトーチ (1-5巻) 全5巻セット"></textarea>
+      <textarea class="lsinput" id="lsName" rows="2" placeholder="例：BLACK TORCH ブラックトーチ (1-5巻) 全5巻セット（セットは冊数を数字で）"></textarea>
       <button class="lsbtn sub" id="lsReadName" style="margin-top:8px">📷 写真から商品名を読む</button>
       <div class="lsreadnote" id="lsReadNote" hidden></div>
     </div>
@@ -278,7 +278,7 @@ html:not(.embed) #lsOpenStep2{display:none}
     </div>
 
     <button class="lsbtn sub" id="lsRepass" style="margin-top:14px">合言葉を入れ直す</button>
-    <div class="lsver">出品 v9</div>
+    <div class="lsver">出品 v13</div>
   </div>
 </div>
 
@@ -1030,6 +1030,13 @@ window.addEventListener('beforeunload', function(e){
   e.preventDefault(); e.returnValue = '';
 });
 
+/* セットなのに冊数が数字で入っていない時は止める（2026-12-05）。本以外（N枚・N点・N個）はそのまま通す */
+function lsSetCountMissing(name){
+  var t = String(name || '').normalize('NFKC');
+  if(!/セット|全巻|上下|上・下|上中下|まとめ/.test(t) || /セット品/.test(t)) return '';
+  if(/全\s*\d+\s*[巻冊]|\d+\s*[巻冊]\s*セット|\d+\s*冊|\d+\s*(枚|点|個)/.test(t)) return '';
+  return 'セットは冊数を数字で入れてください（例：全12巻セット／上下なら 全2冊セット）';
+}
 $('lsPublish').addEventListener('click', function(){
   var missing = lsMissing();
   var price = parseInt(String(lsDraft.price || '').replace(/[^0-9]/g, ''), 10) || 0;
@@ -1045,6 +1052,9 @@ $('lsPublish').addEventListener('click', function(){
   var cost = parseInt(String(lsDraft.cost || '').replace(/[^0-9]/g, ''), 10);
   var sku = String(lsDraft.sku || '').trim();
   var name = lsDraft.name.trim();
+  // セットは冊数を数字で入れる（2026-12-05 納豆さん：在庫を冊数で数えるため「全巻セット」だけにしない）
+  var setNg = lsSetCountMissing(name);
+  if(setNg){ toast(setNg); $('lsName').focus(); return; }
   var norm = function(t){ return String(t || '').replace(/\s+/g, ' ').trim(); };
   // 同じ商品名がまだ裏で動いている・確認待ちなら止める（二重出品の防止）
   var dup = lsLogGet().filter(function(r){ return (LS_ACTIVE[r.state] || LS_PROBLEM[r.state]) && norm(r.name) === norm(name); })[0];
