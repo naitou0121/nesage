@@ -182,7 +182,7 @@ body.fmmode .seg button.on{box-shadow:0 1px 3px rgba(0,110,100,.3)}
 .teishibox .tsend{flex:0 0 auto;min-height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--orange);color:#fff;font-weight:800}
 .teishibox .tsend:disabled{opacity:.5}
 .teishibox .tres{font-size:.74rem;margin-top:4px;color:var(--text2)}
-.cdel{margin-top:6px}.cdel .tdel{min-height:34px;padding:0 12px;border-radius:8px;border:1px solid #f0b3ae;background:#fff;color:#b3261e;font-weight:800;font-size:.78rem}.cdel .tres{font-size:.74rem;margin-top:4px;color:var(--text2)}
+.cdel{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}.cdel .csel{display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;min-height:34px}.cdel .csel input{width:22px;height:22px}.cdel .tres{flex-basis:100%}.cdel .tdel{min-height:34px;padding:0 12px;border-radius:8px;border:1px solid #f0b3ae;background:#fff;color:#b3261e;font-weight:800;font-size:.78rem}.cdel .tres{font-size:.74rem;margin-top:4px;color:var(--text2)}
 .teishibox .ttabs{display:flex;gap:6px;margin-top:10px}
 .teishibox .ttabs button{flex:1;min-height:40px;border-radius:20px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:.86rem;color:var(--text)}
 .teishibox .ttabs button.on{background:var(--orange);border-color:var(--orange);color:#fff}
@@ -466,7 +466,7 @@ body.lsmode{padding-bottom:0;overflow:hidden}
     <button data-site="pricetar" class="on">プライスター</button>
     <button data-site="furimaru">フリマル<span class="tabbadge" id="fmTabBadge" hidden>0</span></button>
   </div>
-  <div class="ver">v30.25</div>
+  <div class="ver">v30.26</div>
 </header>
 <!-- フリマルの中の「値下げ｜出品」。ヘッダーの外に置いて、プライスターの「すべて｜コレクター｜中古」と同じ段・同じ形にする（2026-11-27 納豆さん「切り替えると段が変わる」） -->
 <div class="segwrap" id="fmSeg" hidden><div class="seg"><button data-site="furimaru" class="on">値下げ</button><button data-site="listing">出品</button></div></div>
@@ -990,9 +990,9 @@ document.addEventListener('click', function(e){
   else if(act === 'tdel'){ var r = t.closest('.te'); teishiDelete([r.getAttribute('data-sku')], r.querySelector('.tres'), t); }
   else if(act === 'tdelc'){ var c = t.closest('.card'); teishiDelete([c.getAttribute('data-sku')], c.querySelector('.tres'), t); }
   else if(act === 'ttab'){ teishiTab = t.getAttribute('data-tab'); renderTeishi(); }
-  else if(act === 'tselall'){ var cs = document.querySelectorAll('#teishiBox input[data-sel]'); var all = [].every.call(cs, function(c){ return c.checked; }); cs.forEach(function(c){ c.checked = !all; }); }
+  else if(act === 'tselall'){ var cs = document.querySelectorAll('#teishiBox input[data-sel], #list .cdel input[data-sel]'); var all = [].every.call(cs, function(c){ return c.checked; }); cs.forEach(function(c){ c.checked = !all; }); }
   else if(act === 'tdelsel'){
-    var skus = [].map.call(document.querySelectorAll('#teishiBox input[data-sel]:checked'), function(c){ return c.closest('.te').getAttribute('data-sku'); });
+    var skus = [].map.call(document.querySelectorAll('#teishiBox input[data-sel]:checked, #list .cdel input[data-sel]:checked'), function(c){ return c.closest('[data-sku]').getAttribute('data-sku'); });
     var res = document.querySelector('#teishiBox .tbulkres') || (function(){ var d = document.createElement('div'); d.className = 'tres tbulkres'; t.parentNode.after(d); return d; })();
     if(!skus.length){ res.textContent = '削除する物にチェックを入れてください'; return; }
     teishiDelete(skus, res, t);
@@ -1381,7 +1381,7 @@ function cardHTML(it){
           dateHtml +
         '</div>' +
         // 出品停止のカードにも削除（v30.25・2026-12-07 納豆さん「削除する選べないのある」＝値下げの一覧に載っている物はカードで出て、削除が無かった）
-        (onlyTeishi && teishiMap[it.sku] ? '<div class="cdel"><button class="tdel" data-act="tdelc">この出品を削除</button><div class="tres"></div></div>' : '') +
+        (onlyTeishi && teishiMap[it.sku] ? '<div class="cdel"><label class="csel"><input type="checkbox" class="tck" data-sel="1"> まとめて削除に入れる</label><button class="tdel" data-act="tdelc">この出品を削除</button><div class="tres"></div></div>' : '') +
       '</div>' +
     '</div>' +
     '<div class="pgrid">' +
