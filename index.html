@@ -141,6 +141,8 @@ body.fmmode .seg button.on{box-shadow:0 1px 3px rgba(0,110,100,.3)}
 .tg-choki{background:#fff4e0;color:#8a5300;border-color:#f3cf8f}
 .tg-choki.hot{background:#fdeceb;color:#b3261e;border-color:#f0b3ae}
 .teishibox.chokibox{border-color:#f3cf8f}
+.tg-henso{background:#eef4ff;color:#1d4f91;border-color:#b9cdf0}
+.hensonote b{color:#1d4f91}
 .teishibox .csum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 6px}
 .teishibox .csum div{background:#fff8ec;border:1px solid #f3e1bd;border-radius:8px;padding:6px 4px;text-align:center;font-variant-numeric:tabular-nums}
 .teishibox .csum b{font-size:1rem}
@@ -463,7 +465,7 @@ body.lsmode{padding-bottom:0;overflow:hidden}
     <button data-site="pricetar" class="on">プライスター</button>
     <button data-site="furimaru">フリマル<span class="tabbadge" id="fmTabBadge" hidden>0</span></button>
   </div>
-  <div class="ver">v30.23</div>
+  <div class="ver">v30.24</div>
 </header>
 <!-- フリマルの中の「値下げ｜出品」。ヘッダーの外に置いて、プライスターの「すべて｜コレクター｜中古」と同じ段・同じ形にする（2026-11-27 納豆さん「切り替えると段が変わる」） -->
 <div class="segwrap" id="fmSeg" hidden><div class="seg"><button data-site="furimaru" class="on">値下げ</button><button data-site="listing">出品</button></div></div>
@@ -754,7 +756,16 @@ function chokiTag(x){
   if(!x) return '';
   var hot = x.tier !== '91-180' && x.tier !== '181-270';
   return '<span class="tg tg-choki' + (hot ? ' hot' : '') + '">' + (x.tekoire ? 'テコ入れ要 ' : '') + esc(CHOKI_SHORT[x.tier] || x.tier) +
-    (x.feeMonth ? '・月¥' + x.feeMonth : '') + '</span>';
+    (x.feeMonth ? '・月¥' + x.feeMonth : '') + '</span>' + hensoTag(x);
+}
+/* 返送の手数料の目安（v30.24・2026-12-07）：重さとサイズから1点あたり。持ち続けた時の月の料金と並べて、何か月で元が取れるかを出す。
+ * 表は2025年4月改定の物で計算した目安（公式の表では未確認）。実際の金額は返送を頼む時の確認画面と、あとの返送レポートで確かめる。 */
+function hensoTag(x){
+  if(!x || x.tier === '91-180' || x.tier === '181-270') return '';
+  if(x.henso == null) return '<span class="tg tg-henso">返送 重さ不明</span>';
+  var n = Math.max(1, x.available || 0), fee = x.henso * n;
+  var m = x.feeMonth ? Math.ceil(fee / x.feeMonth) : 0;
+  return '<span class="tg tg-henso">返送 約¥' + fee + (n > 1 ? '（' + n + '点）' : '') + (m ? '＝料金' + m + 'か月ぶん' : '') + '</span>';
 }
 function chokiAgeDays(){
   if(!spapi || !spapi.at) return null;
@@ -778,14 +789,17 @@ function renderChoki(){
     '<div class="csum"><div><b>' + (s.units181 || 0) + '</b>点<small>181日+</small></div><div><b>' + (s.units271 || 0) + '</b>点<small>271日+</small></div>' +
     '<div><b>' + (s.units365 || 0) + '</b>点<small>365日+</small></div><div><b>¥' + Number(s.aisMonth || 0).toLocaleString('ja-JP') + '</b><small>追加料金/月</small></div></div>' +
     '<div class="tnote">271日目から長期在庫の追加料金が毎月かかり、区分が上がるほど高くなります（数字はAmazonの見込み・在庫日数は' + esc(c.asOf || '') + '時点）。' +
-    '保管料（91日+の分）は月 約¥' + Number(s.storageMonth || 0).toLocaleString('ja-JP') + '。返送・廃棄にも1点ごとに手数料がかかります（金額はセラーセントラルの手数料表）。</div>' +
+    '保管料（91日+の分）は月 約¥' + Number(s.storageMonth || 0).toLocaleString('ja-JP') + '。</div>' +
+    (s.units365 ? '<div class="tnote hensonote">365日超の' + s.units365 + '点を全部返送すると <b>約¥' + Number(s.henso365 || 0).toLocaleString('ja-JP') + '</b>' +
+      (s.hensoUnk365 ? '（重さ不明の' + s.hensoUnk365 + '点は入っていません）' : '') + '。カードの「返送 約¥」は1商品ぶんで、右の「○か月ぶん」は、持ち続けた時の月の料金の何か月ぶんかです。<br><small>' +
+      esc(c.hensoNote || '') + '</small></div>' : '') +
     '<div class="tnote">下のカードが、手当てが早く要る順に並びます。カードに出ない物（出品中でない等）だけ、この箱の区分の下に出します。</div>';
   var rest = items.filter(function(x){ return !inList[x.sku]; });
   (c.tiers || []).forEach(function(t){
     var list = rest.filter(function(x){ return x.tier === t[0]; });
     var fold = t[0] === '91-180';
     var body = list.map(function(x){
-      var sub = [x.available ? '在庫' + x.available : '販売可0', x.price ? yen(x.price) : '', x.feeMonth ? '月¥' + x.feeMonth + '（追加¥' + x.ais + '・保管¥' + x.storage + '）' : '', x.action ? 'Amazonの推奨：' + x.action : '', x.daiko ? '代行' : ''].filter(Boolean).join(' ・ ');
+      var sub = [x.available ? '在庫' + x.available : '販売可0', x.price ? yen(x.price) : '', x.feeMonth ? '月¥' + x.feeMonth + '（追加¥' + x.ais + '・保管¥' + x.storage + '）' : '', x.henso != null ? '返送 約¥' + (x.henso * Math.max(1, x.available || 0)) : '', x.action ? 'Amazonの推奨：' + x.action : '', x.daiko ? '代行' : ''].filter(Boolean).join(' ・ ');
       return '<div class="trow"><span class="tt">' + (x.tekoire ? '<b class="cbadge">テコ入れ要</b> ' : '') + esc(x.title || x.sku) + '<br><small>' + esc(sub) + '</small></span></div>';
     }).join('');
     var head = t[1] + '　' + (cnt[t[0]] || 0) + '件';
