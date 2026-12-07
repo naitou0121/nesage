@@ -466,7 +466,7 @@ body.lsmode{padding-bottom:0;overflow:hidden}
     <button data-site="pricetar" class="on">プライスター</button>
     <button data-site="furimaru">フリマル<span class="tabbadge" id="fmTabBadge" hidden>0</span></button>
   </div>
-  <div class="ver">v30.26</div>
+  <div class="ver">v30.27</div>
 </header>
 <!-- フリマルの中の「値下げ｜出品」。ヘッダーの外に置いて、プライスターの「すべて｜コレクター｜中古」と同じ段・同じ形にする（2026-11-27 納豆さん「切り替えると段が変わる」） -->
 <div class="segwrap" id="fmSeg" hidden><div class="seg"><button data-site="furimaru" class="on">値下げ</button><button data-site="listing">出品</button></div></div>
@@ -681,6 +681,8 @@ function updateFavChips(){
 /* 出品停止（v30.4）：Amazon の「価格の誤設定」メールで止まった商品。毎朝 Mac mini が拾って Worker に置いた一覧を読むだけ。
  * 値段と返送を決めるのは納豆さん。アプリは「どういう状況か」を出すところまで（値段は入れない・返送の手続きはしない）。 */
 var onlyTeishi = false;
+// まとめて削除に入れたチェック。画面を描き直しても消えないように、印はここで持つ（v30.27・2026-12-07 納豆さん「チェックまた消えてる」）
+var teishiSel = {};
 var teishiTab = 'fba';   // 出品停止の箱：FBA／自己発送で分けて見る（2026-11-27 納豆さん「分かれて見れる様に」）
 /* v30.23（2026-12-04）：出品停止の出どころを SP-API（Amazon 本人の店のレポート）を主にした。
  * 毎朝 Mac mini が取って、☁️更新のデータと同じ合言葉で暗号化して Worker に置く（op: spapiGet）。端末で復号する。
@@ -855,7 +857,7 @@ function renderTeishi(){
       ? [teishiMD(it.firstSeen) ? teishiMD(it.firstSeen) + '〜' : '', it.reason || '', it.removeBy ? '<b>' + esc(teishiMD(it.removeBy)) + 'に自動返送</b>（返送手数料がかかります）' : ''].map(function(x, i){ return i === 2 ? x : esc(x); }).filter(Boolean).join(' ・ ')
       : '<span class="tsrc">メールのみ</span>' + (it.firstSeen ? ' ' + esc(teishiMD(it.firstSeen)) + '〜' : '');
     var q = it.asin ? encodeURIComponent(it.asin) : '';
-    return '<div class="trow te" data-sku="' + esc(it.sku) + '"><div class="thead"><input type="checkbox" class="tck" data-sel="1" aria-label="まとめて削除に入れる">' +
+    return '<div class="trow te" data-sku="' + esc(it.sku) + '"><div class="thead"><input type="checkbox" class="tck" data-sel="1" aria-label="まとめて削除に入れる"' + (teishiSel[it.sku] ? ' checked' : '') + '>' +
       (it.asin ? '<img class="tthumb" src="' + thumbURL(it.asin) + '" loading="lazy" alt="" onerror="this.remove()">' : '') +
       '<div class="tbody"><div class="tname">' + esc(it.title || it.sku) + '</div><div class="tsub">' + esc(sub) + '</div><div class="twhy">' + why + '</div></div></div>' +
       '<div class="tin"><input inputmode="numeric" data-f="price" placeholder="価格" aria-label="出品価格">' +
@@ -983,6 +985,11 @@ setTimeout(function(){
   var p = null; try{ p = JSON.parse(localStorage.getItem('nesage-teishi-job') || 'null'); }catch(e){}
   if(p && p.id && Date.now() - p.at < 24 * 3600e3) teishiWatch(p.id, p.skus || [], null, null);
 }, 1500);
+document.addEventListener('change', function(e){
+  var c = e.target; if(!c || !c.matches || !c.matches('input[data-sel]')) return;
+  var r = c.closest('[data-sku]'); if(!r) return;
+  var k = r.getAttribute('data-sku'); if(c.checked) teishiSel[k] = 1; else delete teishiSel[k];
+});
 document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-act]'); if(!t) return;
   var act = t.getAttribute('data-act');
@@ -990,9 +997,9 @@ document.addEventListener('click', function(e){
   else if(act === 'tdel'){ var r = t.closest('.te'); teishiDelete([r.getAttribute('data-sku')], r.querySelector('.tres'), t); }
   else if(act === 'tdelc'){ var c = t.closest('.card'); teishiDelete([c.getAttribute('data-sku')], c.querySelector('.tres'), t); }
   else if(act === 'ttab'){ teishiTab = t.getAttribute('data-tab'); renderTeishi(); }
-  else if(act === 'tselall'){ var cs = document.querySelectorAll('#teishiBox input[data-sel], #list .cdel input[data-sel]'); var all = [].every.call(cs, function(c){ return c.checked; }); cs.forEach(function(c){ c.checked = !all; }); }
+  else if(act === 'tselall'){ var cs = document.querySelectorAll('#teishiBox input[data-sel], #list .cdel input[data-sel]'); var all = [].every.call(cs, function(c){ return c.checked; }); cs.forEach(function(c){ c.checked = !all; var k = c.closest('[data-sku]').getAttribute('data-sku'); if(!all) teishiSel[k] = 1; else delete teishiSel[k]; }); }
   else if(act === 'tdelsel'){
-    var skus = [].map.call(document.querySelectorAll('#teishiBox input[data-sel]:checked, #list .cdel input[data-sel]:checked'), function(c){ return c.closest('[data-sku]').getAttribute('data-sku'); });
+    var skus = Object.keys(teishiSel).filter(function(k){ return teishiMap[k]; });
     var res = document.querySelector('#teishiBox .tbulkres') || (function(){ var d = document.createElement('div'); d.className = 'tres tbulkres'; t.parentNode.after(d); return d; })();
     if(!skus.length){ res.textContent = '削除する物にチェックを入れてください'; return; }
     teishiDelete(skus, res, t);
@@ -1381,7 +1388,7 @@ function cardHTML(it){
           dateHtml +
         '</div>' +
         // 出品停止のカードにも削除（v30.25・2026-12-07 納豆さん「削除する選べないのある」＝値下げの一覧に載っている物はカードで出て、削除が無かった）
-        (onlyTeishi && teishiMap[it.sku] ? '<div class="cdel"><label class="csel"><input type="checkbox" class="tck" data-sel="1"> まとめて削除に入れる</label><button class="tdel" data-act="tdelc">この出品を削除</button><div class="tres"></div></div>' : '') +
+        (onlyTeishi && teishiMap[it.sku] ? '<div class="cdel"><label class="csel"><input type="checkbox" class="tck" data-sel="1"' + (teishiSel[it.sku] ? ' checked' : '') + '> まとめて削除に入れる</label><button class="tdel" data-act="tdelc">この出品を削除</button><div class="tres"></div></div>' : '') +
       '</div>' +
     '</div>' +
     '<div class="pgrid">' +
