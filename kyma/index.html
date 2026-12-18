@@ -105,7 +105,7 @@ select{width:100%;background:#111;border:1px solid var(--line);border-radius:8px
     <div class="kf"><label>カテゴリ（大分類）</label><select id="k_category1_at"></select></div>
     <div class="kf"><label>カテゴリ（小分類）</label><select id="k_category2_at"></select></div>
     <div class="kf"><label>備考</label><textarea id="k_biko" rows="2"></textarea></div>
-    <div class="kf"><label>背表紙の写真</label><input id="k_image" type="file" accept="image/*"><img id="k_prev" alt="" hidden></div>
+    <div class="kf"><label>背表紙の写真</label><a class="btn" id="kMercari" href="#" target="_blank" rel="noopener" style="display:inline-block;margin:0 0 8px">メルカリでタイトル検索</a><input id="k_image" type="file" accept="image/*"><img id="k_prev" alt="" hidden></div>
     <label class="kc"><input type="checkbox" id="k_recommend">おすすめ</label>
     <label class="kc"><input type="checkbox" id="k_discord" checked>Discordに通知する</label>
     <button class="btn kgo" type="submit" id="kGo">Kronosに登録</button>
@@ -133,7 +133,7 @@ select{width:100%;background:#111;border:1px solid var(--line);border-radius:8px
 <script>
 let D = /*DATA*/null;
 const CLOUD = {"data": "https://kyma-data.naitou0121.workers.dev/latest.json", "api": "https://kyma-api.naitou0121.workers.dev"};   // 外向け版だけ {data, api}。手元版は null
-const VER = 'v20';
+const VER = 'v21';
 // スマホ用の登録画面は、Kronos側の窓口（kronos-proxy・Railway）が 2026-09-06 から止まっているため閉じてある。窓口が戻ったら true にする
 const KRONOS_PHONE = true;
 // 店の在庫は機械で取りに行かない。JAN入りの検索ページを人が開くだけ（2026-09-14 書店在庫リンク台と同じ考え方）
@@ -687,6 +687,8 @@ function openKronos(asin){
   }).catch(() => { $('kMsg').textContent = '通信に失敗しました'; });
 }
 document.addEventListener('click', e => { const t = e.target.closest('[data-kronos]'); if (t) { e.preventDefault(); openKronos(t.dataset.kronos); } });
+// 背表紙の写真をメルカリで探す（2026-12-18 納豆さん）：タイトル欄の言葉でメルカリの検索を開くだけ
+$('kMercari').addEventListener('click', e => { const t = $('k_title').value.replace(/[（(【\[].*?[）)】\]]/g, ' ').replace(/\s+/g, ' ').trim(); if (!t) { e.preventDefault(); $('kMsg').textContent = 'タイトルが空です'; return; } $('kMercari').href = 'https://jp.mercari.com/search?keyword=' + encodeURIComponent(t); });
 $('kBack').addEventListener('click', () => { $('kronosV').hidden = true; setMode(kPrevMode); });
 $('k_channel_at').addEventListener('change', () => { kFillCat1(); kMark(); });
 $('k_category1_at').addEventListener('change', () => { kFillCat2(); kMark(); });
