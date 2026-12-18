@@ -133,7 +133,7 @@ select{width:100%;background:#111;border:1px solid var(--line);border-radius:8px
 <script>
 let D = /*DATA*/null;
 const CLOUD = {"data": "https://kyma-data.naitou0121.workers.dev/latest.json", "api": "https://kyma-api.naitou0121.workers.dev"};   // 外向け版だけ {data, api}。手元版は null
-const VER = 'v22';
+const VER = 'v23';
 // スマホ用の登録画面は、Kronos側の窓口（kronos-proxy・Railway）が 2026-09-06 から止まっているため閉じてある。窓口が戻ったら true にする
 const KRONOS_PHONE = true;
 // 店の在庫は機械で取りに行かない。JAN入りの検索ページを人が開くだけ（2026-09-14 書店在庫リンク台と同じ考え方）
@@ -355,6 +355,8 @@ if (!CLOUD) {
     keyBox();
     if ((D.stores || []).length) $('hereBar').hidden = false;
     $('meta').textContent += '　' + VER;
+    const verCheck = () => fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(h => { const m = h.match(/const VER = '(v\d+)'/); if (m && +m[1].slice(1) > +VER.slice(1)) location.replace(location.pathname + '?v=' + m[1]); }).catch(() => {});
+    verCheck(); document.addEventListener('visibilitychange', () => { if (!document.hidden) verCheck(); });
     api('/api/token').then(t => showTok(t.left)).catch(() => {});
   });
   document.querySelector('header').hidden = true;
