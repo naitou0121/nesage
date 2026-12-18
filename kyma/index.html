@@ -133,7 +133,7 @@ select{width:100%;background:#111;border:1px solid var(--line);border-radius:8px
 <script>
 let D = /*DATA*/null;
 const CLOUD = {"data": "https://kyma-data.naitou0121.workers.dev/latest.json", "api": "https://kyma-api.naitou0121.workers.dev"};   // 外向け版だけ {data, api}。手元版は null
-const VER = 'v18';
+const VER = 'v20';
 // スマホ用の登録画面は、Kronos側の窓口（kronos-proxy・Railway）が 2026-09-06 から止まっているため閉じてある。窓口が戻ったら true にする
 const KRONOS_PHONE = true;
 // 店の在庫は機械で取りに行かない。JAN入りの検索ページを人が開くだけ（2026-09-14 書店在庫リンク台と同じ考え方）
@@ -655,12 +655,13 @@ function kFillCat1(keep){
   if (keep) $('k_category1_at').value = keep;
   $('k_category2_at').innerHTML = '<option value="">大分類を先に選択</option>';
 }
-function kFillCat2(){
+function kFillCat2(pick){
   const code = $('k_category1_at').value, sel = $('k_category2_at');
   sel.innerHTML = `<option value="">${code ? '読み込み中…' : '大分類を先に選択'}</option>`;
   if (!code) return;
   api('/api/kronos_cat2', { code: code }).then(d => {
     sel.innerHTML = d.error ? '<option value="">取得失敗（選び直すと再試行）</option>' : '<option value="">選択</option>' + d.items.map(it => `<option value="${esc(it.code)}">${esc(it.label)}</option>`).join('');
+    if (pick && !d.error) { sel.value = pick; kMark(); }
     if (d.error) $('kMsg').textContent = d.error;
   }).catch(() => { sel.innerHTML = '<option value="">取得失敗（選び直すと再試行）</option>'; });
 }
@@ -677,8 +678,12 @@ function openKronos(asin){
     showTok(d.left);
     if (d.error) { $('kMsg').textContent = d.error; kMark(); return; }
     KF.forEach(k => { if (d.draft[k] != null && k !== 'category1_at' && k !== 'category2_at') $('k_' + k).value = d.draft[k]; });
-    kFillCat1(); kMark();
-    $('kMsg').textContent = (d.missing.length ? '読みが取れなかった所があります：' + d.missing.join('・') + '。' : '') + 'カテゴリを選び、背表紙の写真を足してください。色のついた欄が未入力です';
+    // カテゴリはブックオフのジャンルから自動で入る（2026-12-18）。一覧に無い番号なら空のまま＝人が選ぶ
+    kFillCat1(d.draft.category1_at || ''); if ($('k_category1_at').value !== (d.draft.category1_at || '')) $('k_category1_at').value = '';
+    if ($('k_category1_at').value) kFillCat2(d.draft.category2_at || '');
+    kMark();
+    const auto = $('k_category1_at').value ? 'カテゴリはブックオフのジャンルから入れました（違えば選び直してください）。' : 'カテゴリを選んでください。';
+    $('kMsg').textContent = (d.missing.length ? '取れなかった所があります：' + d.missing.join('・') + '。' : '') + auto + '背表紙の写真を足してください。色のついた欄が未入力です';
   }).catch(() => { $('kMsg').textContent = '通信に失敗しました'; });
 }
 document.addEventListener('click', e => { const t = e.target.closest('[data-kronos]'); if (t) { e.preventDefault(); openKronos(t.dataset.kronos); } });
