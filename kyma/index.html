@@ -91,7 +91,7 @@ select{width:100%;background:#111;border:1px solid var(--line);border-radius:8px
 </header>
 <ul id="list"></ul>
 <section id="kronosV" hidden>
-  <div class="tools"><button class="btn" id="kBack">戻る</button><span class="hint" style="padding:0">Kronosに登録（全トレンド）</span></div>
+  <div class="tools"><button class="btn" id="kBack">戻る</button><span class="hint" style="padding:0" id="kHead">Kronosに登録（全トレンド）</span></div>
   <div class="msg" id="kMsg"></div>
   <form id="kForm" autocomplete="off">
     <div class="kf"><label>ASIN</label><input id="k_asin" readonly></div>
@@ -101,16 +101,18 @@ select{width:100%;background:#111;border:1px solid var(--line);border-radius:8px
     <div class="kf"><label>作者（ひらがな）</label><input id="k_creator_kana"></div>
     <div class="kf"><label>出版社</label><input id="k_publisher"></div>
     <div class="kf"><label>出版社（ひらがな）</label><input id="k_publisher_kana"></div>
-    <div class="kf"><label>チャンネル</label><select id="k_channel_at"><option value="">選択</option><option value="600">単行本</option><option value="650">単行本(小説)</option><option value="680">絵本・児童書</option><option value="700">大型本</option><option value="800">文庫</option><option value="850">文庫(ハウツー)</option><option value="900">新書</option></select></div>
-    <div class="kf"><label>カテゴリ（大分類）</label><select id="k_category1_at"></select></div>
-    <div class="kf"><label>カテゴリ（小分類）</label><select id="k_category2_at"></select></div>
+    <div class="kf kc_at"><label>チャンネル</label><select id="k_channel_at"><option value="">選択</option><option value="600">単行本</option><option value="650">単行本(小説)</option><option value="680">絵本・児童書</option><option value="700">大型本</option><option value="800">文庫</option><option value="850">文庫(ハウツー)</option><option value="900">新書</option></select></div>
+    <div class="kf kc_c" hidden><label>チャンネル</label><select id="k_channel"><option value="">選択</option><option value="1000">トレンド</option><option value="500">メディア化決定</option><option value="1600">2027年アニメ化</option><option value="2300">1月アニメ化2027年</option><option value="2310">4月アニメ化2027年</option><option value="2320">7月アニメ化2027年</option><option value="2330">10月アニメ化2027年</option><option value="2100">2027年ドラマ化</option><option value="2200">2027年映画化</option><option value="1520">1月アニメ化2026年</option><option value="1540">4月アニメ化2026年</option><option value="1560">7月アニメ化2026年</option><option value="1580">10月アニメ化2026年</option><option value="1100">2026年ドラマ化</option><option value="1200">2026年映画化</option><option value="2750">2028年アニメ化</option><option value="2600">2028年ドラマ化</option><option value="2700">2028年映画化</option></select></div>
+    <div class="kf kc_c" hidden><label>グループ</label><select id="k_category1"><option value="">選択</option><option value="10">少年コミック</option><option value="20">青年コミック</option><option value="30">少女コミック</option><option value="40">女性(BL・TL)コミック</option><option value="50">文庫コミック</option><option value="55">ワイド・大型コミック</option><option value="60">ライトノベル(文庫)</option><option value="70">ライトノベル</option><option value="80">ライトノベル(女性)</option></select></div>
+    <div class="kf kc_at"><label>カテゴリ（大分類）</label><select id="k_category1_at"></select></div>
+    <div class="kf kc_at"><label>カテゴリ（小分類）</label><select id="k_category2_at"></select></div>
     <div class="kf"><label>備考</label><textarea id="k_biko" rows="2"></textarea></div>
     <div class="kf"><label>背表紙の写真</label><a class="btn" id="kMercari" href="#" target="_blank" rel="noopener" style="display:inline-block;margin:0 0 8px">メルカリでタイトル検索</a><input id="k_image" type="file" accept="image/*"><img id="k_prev" alt="" hidden><div id="kEd" hidden><p class="hint" style="padding:6px 0">指でなぞった四角の中だけ残します</p><canvas id="kEdC" style="display:block;margin:0 auto;max-width:100%;max-height:42vh;touch-action:none;border-radius:8px;background:#111"></canvas><div class="tools" style="margin-top:6px"><button type="button" class="btn" id="kRotL">⟲ 左に回す</button><button type="button" class="btn" id="kRotR">⟳ 右に回す</button><button type="button" class="btn" id="kCropX">切り取りを戻す</button></div><p class="hint" id="kEdInfo"></p></div></div>
     <label class="kc"><input type="checkbox" id="k_recommend">おすすめ</label>
     <label class="kc"><input type="checkbox" id="k_discord" checked>Discordに通知する</label>
     <button class="btn kgo" type="submit" id="kGo">Kronosに登録</button>
   </form>
-  <p class="hint">PCで拡張を使う時は <a id="kExt" href="#" target="_blank" rel="noopener" style="color:var(--fg)">Keepaを開く</a></p>
+  <p class="hint">PCで拡張を使う時は（Kronosの管理画面にログインしているPCだけ） <a id="kExt" href="#" target="_blank" rel="noopener" style="color:var(--fg)">Keepaを開く</a></p>
 </section>
 <section id="judgeV" hidden>
   <p class="hint">ASIN か JAN（バーコードの数字）を入れると、Keepaの履歴からトレンドかどうかを判定します。1回につき1トークン。</p>
@@ -133,7 +135,7 @@ select{width:100%;background:#111;border:1px solid var(--line);border-radius:8px
 <script>
 let D = /*DATA*/null;
 const CLOUD = {"data": "https://kyma-data.naitou0121.workers.dev/latest.json", "api": "https://kyma-api.naitou0121.workers.dev"};   // 外向け版だけ {data, api}。手元版は null
-const VER = 'v24';
+const VER = 'v25';
 // スマホ用の登録画面は、Kronos側の窓口（kronos-proxy・Railway）が 2026-09-06 から止まっているため閉じてある。窓口が戻ったら true にする
 const KRONOS_PHONE = true;
 // 店の在庫は機械で取りに行かない。JAN入りの検索ページを人が開くだけ（2026-09-14 書店在庫リンク台と同じ考え方）
@@ -201,7 +203,7 @@ function card(i){
       <div class="why">${esc(i.why)}${i.first_seen ? '　初出 ' + esc(i.first_seen) : ''}</div>
       <img class="g" loading="lazy" alt="" src="https://graph.keepa.com/pricehistory.png?asin=${i.asin}&domain=co.jp&used=1&new=1&range=90&width=600&height=300" onerror="this.remove()">
       ${i.has_new ? `<div class="why">新品（Amazon内）：${i.amazon ? 'Amazon本体 ' + yen(i.amazon) : (i.new ? '出品者のみ ' + yen(i.new) + '〜（' + (i.new_count ?? '–') + '人）' : '出品なし')}</div>` : ''}
-      <div class="links"><a href="https://keepa.com/#!product/5-${i.asin}" target="_blank" rel="noopener">Keepa</a><a href="https://www.amazon.co.jp/dp/${i.asin}" target="_blank" rel="noopener">Amazon</a>${(i.tab === 'book' || i.tab === 'newbook' || i.isBook) && /^[0-9]/.test(i.asin) ? (CLOUD && KRONOS_PHONE ? `<a href="#" data-kronos="${i.asin}">Kronosに登録</a>` : `<a href="https://keepa.com/product/5-${i.asin}?kk=trend" target="_blank" rel="noopener">Kronosに登録（PCの拡張）</a>`) : (i.tab === 'set' ? `<a href="https://keepa.com/product/5-${i.asin}?kk=comic" target="_blank" rel="noopener">Kronosに登録（PCの拡張）</a>` : '')}</div>
+      <div class="links"><a href="https://keepa.com/#!product/5-${i.asin}" target="_blank" rel="noopener">Keepa</a><a href="https://www.amazon.co.jp/dp/${i.asin}" target="_blank" rel="noopener">Amazon</a>${(i.tab === 'book' || i.tab === 'newbook' || i.isBook) && /^[0-9]/.test(i.asin) ? (CLOUD && KRONOS_PHONE ? `<a href="#" data-kronos="${i.asin}">Kronosに登録</a>` : `<a href="https://keepa.com/product/5-${i.asin}?kk=trend" target="_blank" rel="noopener">Kronosに登録（PCの拡張）</a>`) : (i.tab === 'set' ? (CLOUD && KRONOS_PHONE ? `<a href="#" data-kronos="${i.asin}" data-form="comic">Kronosに登録</a>` : `<a href="https://keepa.com/product/5-${i.asin}?kk=comic" target="_blank" rel="noopener">Kronosに登録（PCの拡張）</a>`) : '')}</div>
       ${CLOUD ? `<div class="links"><a href="#" data-bo="${i.asin}" data-jan="${i.ean || ''}" data-title="${esc(i.title)}">ブックオフの棚・在庫を見る</a></div><div class="bo" id="bo_${i.asin}" hidden></div>` : ''}
       ${(i.ean || i.title) ? `<div class="links shop"><span>見に行く</span>${SHOPS.filter(([n, u, by]) => by === 'title' || i.ean).map(([n, u, by]) => `<a href="${u}${shopQ(i, by)}" target="_blank" rel="noopener">${n}</a>`).join('')}</div>` : ''}
     </li>`;
@@ -648,8 +650,16 @@ const AT_CAT1 = [
     ['1226','新書：教養・雑学'],['1227','新書：小説・エッセイ・ノンフィクション'],
   ];
 const AT_PREFIX = {'600':'単行本：','650':'単行本(小説)：','680':'絵本・児童書：','700':'大型本：','800':'文庫：','850':'文庫(ハウツー)','900':'新書：'};
-const KF = ['asin','title','title_kana','creator','creator_kana','publisher','publisher_kana','channel_at','category1_at','category2_at','biko'];
-const KREQ = KF.filter(k => k !== 'biko');
+// 2026-12-22 セットのタブも Kyma の中で登録（コミック＝Kronos の /kronos/create/）。前は PC拡張→Kronos の管理画面＝ログインしていない PC ではログイン画面で止まった（みきさん）
+const KF_AT = ['asin','title','title_kana','creator','creator_kana','publisher','publisher_kana','channel_at','category1_at','category2_at','biko'];
+const KF_C = ['asin','title','title_kana','creator','creator_kana','publisher','publisher_kana','channel','category1','biko'];
+let KFORM = 'at', KF = KF_AT, KREQ = KF.filter(k => k !== 'biko');
+function kSetForm(f){
+  KFORM = f === 'comic' ? 'comic' : 'at'; KF = KFORM === 'comic' ? KF_C : KF_AT; KREQ = KF.filter(k => k !== 'biko');
+  document.querySelectorAll('#kForm .kc_at').forEach(e => e.hidden = KFORM === 'comic'); document.querySelectorAll('#kForm .kc_c').forEach(e => e.hidden = KFORM !== 'comic');
+  $('kHead').textContent = KFORM === 'comic' ? 'Kronosに登録（コミック・セット）' : 'Kronosに登録（全トレンド）';
+  ['channel_at','category1_at','category2_at','channel','category1'].forEach(k => $('k_' + k).classList.remove('need'));
+}
 let kImage = null, kPrevMode = 'list';
 function kFillCat1(keep){
   const ch = $('k_channel_at').value, pre = AT_PREFIX[ch] || '';
@@ -669,16 +679,22 @@ function kFillCat2(pick){
 }
 function kMark(){ KREQ.forEach(k => $('k_' + k).classList.toggle('need', !$('k_' + k).value.trim())); }
 function kUnsure(){ $('kGo').classList.remove('sure'); $('kGo').textContent = 'Kronosに登録'; }
-function openKronos(asin){
+function openKronos(asin, form){
   kPrevMode = document.querySelector('#modes button.on') ? document.querySelector('#modes button.on').dataset.m : 'list';
   ['tabs', 'list', 'src', 'judgeV', 'finderV'].forEach(i => $(i).hidden = true); document.querySelector('header .tools').hidden = true;
   $('kronosV').hidden = false; window.scrollTo(0, 0);
   $('kForm').reset(); kImage = null; $('k_prev').hidden = true; keReset(); kFillCat1(); kUnsure();
-  $('k_asin').value = asin; $('kExt').href = 'https://keepa.com/product/5-' + asin + '?kk=trend';
+  kSetForm(form); $('k_asin').value = asin; $('kExt').href = 'https://keepa.com/product/5-' + asin + '?kk=' + (KFORM === 'comic' ? 'comic' : 'trend');
   $('kMsg').textContent = '下書きを作っています…（Keepa 1トークン）';
-  api('/api/kronos_prepare', { asin: asin }).then(d => {
+  api('/api/kronos_prepare', { asin: asin, form: KFORM === 'comic' ? 'comic' : '' }).then(d => {
     showTok(d.left);
     if (d.error) { $('kMsg').textContent = d.error; kMark(); return; }
+    if (KFORM === 'comic') {
+      KF.forEach(k => { if (d.draft[k] != null) $('k_' + k).value = d.draft[k]; });
+      kMark();
+      $('kMsg').textContent = (d.missing.length ? '取れなかった所があります：' + d.missing.join('・') + '。' : '') + 'チャンネルはトレンドにしてあります（違えば選び直してください）。背表紙の写真を足してください。色のついた欄が未入力です';
+      return;
+    }
     KF.forEach(k => { if (d.draft[k] != null && k !== 'category1_at' && k !== 'category2_at') $('k_' + k).value = d.draft[k]; });
     // カテゴリはブックオフのジャンルから自動で入る（2026-12-18）。一覧に無い番号なら空のまま＝人が選ぶ
     kFillCat1(d.draft.category1_at || ''); if ($('k_category1_at').value !== (d.draft.category1_at || '')) $('k_category1_at').value = '';
@@ -688,7 +704,7 @@ function openKronos(asin){
     $('kMsg').textContent = (d.missing.length ? '取れなかった所があります：' + d.missing.join('・') + '。' : '') + auto + '背表紙の写真を足してください。色のついた欄が未入力です';
   }).catch(() => { $('kMsg').textContent = '通信に失敗しました'; });
 }
-document.addEventListener('click', e => { const t = e.target.closest('[data-kronos]'); if (t) { e.preventDefault(); openKronos(t.dataset.kronos); } });
+document.addEventListener('click', e => { const t = e.target.closest('[data-kronos]'); if (t) { e.preventDefault(); openKronos(t.dataset.kronos, t.dataset.form || ''); } });
 // 背表紙の写真をメルカリで探す（2026-12-18 納豆さん）：タイトル欄の言葉でメルカリの検索を開くだけ
 $('kMercari').addEventListener('click', e => { const t = $('k_title').value.replace(/[（(【\[].*?[）)】\]]/g, ' ').replace(/\s+/g, ' ').trim(); if (!t) { e.preventDefault(); $('kMsg').textContent = 'タイトルが空です'; return; } $('kMercari').href = 'https://jp.mercari.com/search?keyword=' + encodeURIComponent(t); });
 $('kBack').addEventListener('click', () => { $('kronosV').hidden = true; setMode(kPrevMode); });
@@ -755,10 +771,10 @@ $('kForm').addEventListener('submit', e => {
   if (!go.classList.contains('sure')) { go.classList.add('sure'); go.textContent = 'もう一度押すとKronosに登録します'; return; }
   const fields = {}; KF.forEach(k => fields[k] = $('k_' + k).value.trim());
   go.disabled = true; go.textContent = '登録中…'; $('kMsg').textContent = '';
-  api('/api/kronos_register', { fields: fields, image: kImage, recommend: $('k_recommend').checked, send_to_discord: $('k_discord').checked }).then(d => {
+  api('/api/kronos_register', { form: KFORM === 'comic' ? 'comic' : '', fields: fields, image: kImage, recommend: $('k_recommend').checked, send_to_discord: $('k_discord').checked }).then(d => {
     if (d.error) { $('kMsg').textContent = d.error; return; }
     $('kMsg').textContent = '登録しました：' + fields.title;
-    $('kForm').reset(); kImage = null; $('k_prev').hidden = true; keReset(); kFillCat1();
+    $('kForm').reset(); kImage = null; $('k_prev').hidden = true; keReset(); kFillCat1(); kSetForm(KFORM);
   }).catch(() => { $('kMsg').textContent = '通信に失敗しました。登録されたかはKronosで確かめてください'; })
     .then(() => { go.disabled = false; kUnsure(); });
 });
