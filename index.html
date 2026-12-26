@@ -143,6 +143,20 @@ body.fmmode .seg button.on{box-shadow:0 1px 3px rgba(0,110,100,.3)}
 .teishibox.chokibox{border-color:#f3cf8f}
 .tg-henso{background:#eef4ff;color:#1d4f91;border-color:#b9cdf0}
 .hensonote b{color:#1d4f91}
+/* 返送に出す（v30.28・2026-12-27） */
+.hensobtn{margin-top:6px;padding:7px 12px;border-radius:9px;border:1px solid #b9cdf0;background:#eef4ff;color:#1d4f91;font-weight:700;font-size:13px}
+.hsheet{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.hsheet .hin{background:#fff;width:100%;max-width:560px;max-height:86vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.hsheet h3{margin:0 0 10px;font-size:17px}
+.hsheet .hsrow{padding:10px 0;border-bottom:1px solid #eee;font-size:14px}
+.hsheet .hsrow b{display:block;font-size:15px;margin-bottom:2px}
+.hsheet .hfee{margin:12px 0;font-size:15px}
+.hsheet .hfee b{font-size:20px;color:#1d4f91}
+.hsheet .hprob{background:#fdeceb;color:#b3261e;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+.hsheet .hok{background:#e9f7ef;color:#1e6b3a;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+.hsheet .hgo{width:100%;padding:13px;border-radius:12px;border:0;background:#1d4f91;color:#fff;font-size:16px;font-weight:700;margin-top:8px}
+.hsheet .hgo:disabled{background:#b8c4d6}
+.hsheet .hno{width:100%;padding:11px;border-radius:12px;border:1px solid #ccc;background:#fff;font-size:15px;margin-top:8px}
 .teishibox .csum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 6px}
 .teishibox .csum div{background:#fff8ec;border:1px solid #f3e1bd;border-radius:8px;padding:6px 4px;text-align:center;font-variant-numeric:tabular-nums}
 .teishibox .csum b{font-size:1rem}
@@ -466,7 +480,7 @@ body.lsmode{padding-bottom:0;overflow:hidden}
     <button data-site="pricetar" class="on">プライスター</button>
     <button data-site="furimaru">フリマル<span class="tabbadge" id="fmTabBadge" hidden>0</span></button>
   </div>
-  <div class="ver">v30.27</div>
+  <div class="ver">v30.28</div>
 </header>
 <!-- フリマルの中の「値下げ｜出品」。ヘッダーの外に置いて、プライスターの「すべて｜コレクター｜中古」と同じ段・同じ形にする（2026-11-27 納豆さん「切り替えると段が変わる」） -->
 <div class="segwrap" id="fmSeg" hidden><div class="seg"><button data-site="furimaru" class="on">値下げ</button><button data-site="listing">出品</button></div></div>
@@ -770,6 +784,67 @@ function hensoTag(x){
   var m = x.feeMonth ? Math.ceil(fee / x.feeMonth) : 0;
   return '<span class="tg tg-henso">返送 約¥' + fee + (n > 1 ? '（' + n + '点）' : '') + (m ? '＝料金' + m + 'か月ぶん' : '') + '</span>';
 }
+/* 返送に出す（v30.28・2026-12-27 納豆さん「長期在庫に返送に出すボタン・送るのは返送だけ・押す前に手数料と商品名を確認」）
+ * ・このアプリから送れるのは返送だけ。種類を選ぶ所は作らない（廃棄は絶対にやらない・2026-12-07）。Worker 側も返送の値で固定し、種類を送ると断る
+ * ・押す → Worker で中身と Amazon の在庫（販売可の数）を確かめる → 商品名・点数・手数料の目安を出す → 「返送に出す」→ もう一度確認 → 送る
+ * ・Worker の送信が止めてある間（公式の雛形と照らす前）は、確認画面に理由が出てボタンは押せない */
+function hensoBtn(x){
+  if(!x || !(x.available > 0)) return '';
+  return '<br><button class="hensobtn" data-act="henso">返送に出す</button>';
+}
+function hensoId(){
+  var d = new Date(), p = function(n){ return (n < 10 ? '0' : '') + n; };
+  return 'HS' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + Math.random().toString(36).slice(2, 8).replace(/[^a-z0-9]/g, '0');
+}
+function hensoPost(body){
+  var pass = localStorage.getItem(LS_PASS);
+  body.pass = pass; body.op = 'henso';
+  return fetch(APPLY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok && !j.problems) throw new Error(j.error || ('通信エラー ' + r.status)); return j; }); });
+}
+function hensoClose(){ var el = $('hensoSheet'); if(el) el.remove(); }
+function hensoOpen(sku){
+  var x = chokiMap[sku]; if(!x) return;
+  var n = Math.max(1, x.available || 0);
+  var fee = x.henso != null ? x.henso * n : null;
+  var order = { id: hensoId(), items: [{ sku: sku, qty: n, title: x.title || sku }] };
+  hensoClose();
+  var el = document.createElement('div'); el.className = 'hsheet'; el.id = 'hensoSheet';
+  el.innerHTML = '<div class="hin"><h3>返送に出す</h3>' +
+    '<div class="hsrow"><b>' + esc(x.title || sku) + '</b>' + n + '点 ・ 納豆さんの住所へ返送</div>' +
+    '<div class="hfee">返送の手数料 <b>' + (fee != null ? '約¥' + Number(fee).toLocaleString('ja-JP') : '重さ不明') + '</b>' +
+      (x.feeMonth ? '<br><small>持ち続けると月 約¥' + x.feeMonth + 'かかっています</small>' : '') +
+      '<br><small>手数料は目安です（公式の表では未確認）。実際の金額は、あとで返送の記録で確かめます。</small></div>' +
+    '<div id="hensoState" class="hok">Amazonの在庫を確かめています…</div>' +
+    '<button class="hgo" id="hensoGo" disabled>返送に出す</button><button class="hno" id="hensoNo">やめる</button></div>';
+  document.body.appendChild(el);
+  el.addEventListener('click', function(e){ if(e.target === el) hensoClose(); });
+  $('hensoNo').onclick = hensoClose;
+  var st = $('hensoState'), go = $('hensoGo');
+  hensoPost({ action: 'check', order: order }).then(function(r){
+    var have = r.lines && r.lines[0] ? r.lines[0].sellable : null;
+    if(r.ready){
+      st.className = 'hok'; st.textContent = 'Amazonの販売可 ' + have + '点。送る準備ができています。';
+      go.disabled = false;
+      go.textContent = '返送に出す（' + n + '点' + (fee != null ? '・約¥' + Number(fee).toLocaleString('ja-JP') : '') + '）';
+    } else {
+      st.className = 'hprob'; st.innerHTML = 'まだ送れません<br>' + (r.problems || []).map(function(p){ return '・' + esc(p); }).join('<br>');
+    }
+  }).catch(function(e){ st.className = 'hprob'; st.textContent = '確かめられませんでした：' + (e.message || '通信できませんでした'); });
+  go.onclick = function(){
+    if(!confirm('「' + (x.title || sku) + '」' + n + '点を、納豆さんの住所へ返送します。\n手数料は' + (fee != null ? '約¥' + fee : '重さ不明') + 'です。取り消しはセラーセントラルからになります。\n\n返送に出しますか？')) return;
+    go.disabled = true; st.className = 'hok'; st.textContent = '送っています…';
+    hensoPost({ action: 'send', order: order, confirm: order.id }).then(function(r){
+      if(r.sent){
+        st.className = 'hok'; st.textContent = '✅ 返送を頼みました（依頼番号 ' + order.id + '）。Amazonの受付の結果は数分後に出ます。';
+        go.textContent = '送りました';
+        try{ var log = JSON.parse(localStorage.getItem('nesage-henso') || '[]'); log.push({ id: order.id, sku: sku, qty: n, at: Date.now() }); localStorage.setItem('nesage-henso', JSON.stringify(log.slice(-50))); }catch(e){}
+      } else {
+        st.className = 'hprob'; st.innerHTML = '送りませんでした<br>' + (r.problems || []).map(function(p){ return '・' + esc(p); }).join('<br>');
+      }
+    }).catch(function(e){ go.disabled = false; st.className = 'hprob'; st.textContent = '❌ ' + (e.message || '通信できませんでした'); });
+  };
+}
 function chokiAgeDays(){
   if(!spapi || !spapi.at) return null;
   var d = Date.parse(spapi.at);
@@ -803,7 +878,7 @@ function renderChoki(){
     var fold = t[0] === '91-180';
     var body = list.map(function(x){
       var sub = [x.available ? '在庫' + x.available : '販売可0', x.price ? yen(x.price) : '', x.feeMonth ? '月¥' + x.feeMonth + '（追加¥' + x.ais + '・保管¥' + x.storage + '）' : '', x.henso != null ? '返送 約¥' + (x.henso * Math.max(1, x.available || 0)) : '', x.action ? 'Amazonの推奨：' + x.action : '', x.daiko ? '代行' : ''].filter(Boolean).join(' ・ ');
-      return '<div class="trow"><span class="tt">' + (x.tekoire ? '<b class="cbadge">テコ入れ要</b> ' : '') + esc(x.title || x.sku) + '<br><small>' + esc(sub) + '</small></span></div>';
+      return '<div class="trow" data-sku="' + esc(x.sku) + '"><span class="tt">' + (x.tekoire ? '<b class="cbadge">テコ入れ要</b> ' : '') + esc(x.title || x.sku) + '<br><small>' + esc(sub) + '</small>' + hensoBtn(x) + '</span></div>';
     }).join('');
     var head = t[1] + '　' + (cnt[t[0]] || 0) + '件';
     h += fold || !list.length ? '<details><summary>' + esc(head) + '</summary>' + body + '</details>' : '<div class="tgrp">' + esc(head) + '</div>' + body;
@@ -995,6 +1070,7 @@ document.addEventListener('click', function(e){
   var act = t.getAttribute('data-act');
   if(act === 'tsend') teishiSend(t.closest('.te'));
   else if(act === 'tdel'){ var r = t.closest('.te'); teishiDelete([r.getAttribute('data-sku')], r.querySelector('.tres'), t); }
+  else if(act === 'henso'){ var hr = t.closest('[data-sku]'); if(hr) hensoOpen(hr.getAttribute('data-sku')); }
   else if(act === 'tdelc'){ var c = t.closest('.card'); teishiDelete([c.getAttribute('data-sku')], c.querySelector('.tres'), t); }
   else if(act === 'ttab'){ teishiTab = t.getAttribute('data-tab'); renderTeishi(); }
   else if(act === 'tselall'){ var cs = document.querySelectorAll('#teishiBox input[data-sel], #list .cdel input[data-sel]'); var all = [].every.call(cs, function(c){ return c.checked; }); cs.forEach(function(c){ c.checked = !all; var k = c.closest('[data-sku]').getAttribute('data-sku'); if(!all) teishiSel[k] = 1; else delete teishiSel[k]; }); }
@@ -1387,6 +1463,7 @@ function cardHTML(it){
           idleHtml +
           dateHtml +
         '</div>' +
+        (onlyChoki ? hensoBtn(chokiMap[it.sku]) : '') +
         // 出品停止のカードにも削除（v30.25・2026-12-07 納豆さん「削除する選べないのある」＝値下げの一覧に載っている物はカードで出て、削除が無かった）
         (onlyTeishi && teishiMap[it.sku] ? '<div class="cdel"><label class="csel"><input type="checkbox" class="tck" data-sel="1"' + (teishiSel[it.sku] ? ' checked' : '') + '> まとめて削除に入れる</label><button class="tdel" data-act="tdelc">この出品を削除</button><div class="tres"></div></div>' : '') +
       '</div>' +
