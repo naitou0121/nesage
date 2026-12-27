@@ -153,6 +153,31 @@ html:not(.embed) #lsOpenStep2{display:none}
 .lscatgrp{font-size:.7rem;font-weight:700;color:var(--text2);margin:10px 0 5px}
 .lscatchips{display:flex;flex-wrap:wrap;gap:6px}
 .lscatchips .lsdaychip{font-size:.8rem;min-height:38px}
+
+/* ---------- 電卓（v16・2026-12-27 納豆さん「左下に電卓のボタン・仕入れ値をセットで足す時に便利」） ---------- */
+.calcfab{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:40;width:52px;height:52px;border-radius:50%;
+  background:var(--pink);color:#fff;font-size:1.5rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.22);transition:transform .12s ease-out,opacity .15s}
+.calcfab:active{transform:scale(.92)}
+.calcfab.hide{opacity:0;pointer-events:none}
+.calcback{position:fixed;inset:0;z-index:60;background:rgba(40,30,35,.38);display:flex;align-items:flex-end;justify-content:center}
+.calcback[hidden]{display:none}
+.calcsheet{width:100%;max-width:440px;background:var(--card);border-radius:18px 18px 0 0;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);
+  box-shadow:0 -6px 24px rgba(0,0,0,.18);animation:calcup .22s cubic-bezier(.2,.8,.3,1)}
+@keyframes calcup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.calchead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.calchead b{font-size:.86rem;color:var(--text2)}
+.calcclose{min-width:44px;min-height:36px;font-size:.86rem;font-weight:800;color:var(--pink-deep)}
+.calcdisp{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px;text-align:right}
+.calcexpr{font-size:.86rem;color:var(--text2);min-height:1.3em;word-break:break-all;font-variant-numeric:tabular-nums}
+.calcval{font-size:1.9rem;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;word-break:break-all}
+.calckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.calckeys button{min-height:52px;border-radius:10px;font-size:1.25rem;font-weight:700;background:#fff;border:1px solid var(--line);transition:transform .08s}
+.calckeys button:active{transform:scale(.95);background:var(--pink-pale)}
+.calckeys button.op{background:var(--pink-pale);color:var(--pink-deep);border-color:transparent}
+.calckeys button.eq{background:var(--pink);color:#fff;border-color:transparent}
+.calckeys button.cl{color:var(--red)}
+.calcset{width:100%;min-height:50px;margin-top:8px;border-radius:10px;font-size:.98rem;font-weight:800;background:var(--brown);color:#fff}
+.calcset:disabled{opacity:.35}
 </style>
 </head>
 <body>
@@ -160,7 +185,7 @@ html:not(.embed) #lsOpenStep2{display:none}
 <header>
   <div class="hrow">
     <h1>🛍️ フリマル出品</h1>
-    <div class="ver">v12</div>
+    <div class="ver">v16</div>
   </div>
   <div class="qbar" id="lsQueueBar" hidden></div>
 </header>
@@ -282,7 +307,23 @@ html:not(.embed) #lsOpenStep2{display:none}
     </div>
 
     <button class="lsbtn sub" id="lsRepass" style="margin-top:14px">合言葉を入れ直す</button>
-    <div class="lsver">出品 v15</div>
+    <div class="lsver">出品 v16</div>
+  </div>
+</div>
+
+<button class="calcfab hide" id="calcFab" aria-label="電卓を開く">🧮</button>
+<div class="calcback" id="calcBack" hidden>
+  <div class="calcsheet" role="dialog" aria-label="電卓">
+    <div class="calchead"><b>電卓</b><button class="calcclose" id="calcClose">閉じる</button></div>
+    <div class="calcdisp"><div class="calcexpr" id="calcExpr"></div><div class="calcval" id="calcVal">0</div></div>
+    <div class="calckeys" id="calcKeys">
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="op" data-k="÷">÷</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="op" data-k="×">×</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="op" data-k="−">−</button>
+      <button data-k="0">0</button><button data-k="00">00</button><button data-k="del">⌫</button><button class="op" data-k="+">+</button>
+      <button class="cl" data-k="C" style="grid-column:span 2">C</button><button class="eq" data-k="=" style="grid-column:span 2">=</button>
+    </div>
+    <button class="calcset" id="calcSet">この合計を 原価（仕入れ値）に入れる</button>
   </div>
 </div>
 
@@ -317,6 +358,7 @@ function showGate(){
 function showApp(){
   $('gatePane').hidden = true;
   $('lsPane').hidden = false;
+  calcFabSync();
 }
 $('gateForm').addEventListener('submit', function(e){
   e.preventDefault();
@@ -1205,11 +1247,88 @@ $('lsPrYen').addEventListener('input', function(){ lsDraft.pr.yen = parseInt(thi
 $('lsCost').addEventListener('input', function(){ lsDraft.cost = this.value; lsSave(); });
 $('lsSku').addEventListener('input', function(){ lsDraft.sku = this.value; lsSave(); });
 
+/* ---------- 電卓（v16） ----------
+ * 式をそのまま見せる（220+330+110）。×÷を先に計算。答えは下の大きい数字。
+ * 「原価に入れる」は答えを四捨五入して原価の欄へ入れるだけ（出品はしない）。式はアプリを開いている間だけ覚える */
+var calcToks = [];   // 数字の文字列と記号（+ − × ÷）が交互に並ぶ
+function calcIsOp(t){ return t === '+' || t === '−' || t === '×' || t === '÷'; }
+function calcEval(toks){
+  var t = toks.slice();
+  while(t.length && calcIsOp(t[t.length - 1])) t.pop();
+  if(!t.length) return 0;
+  var a = [parseFloat(t[0]) || 0];
+  for(var i = 1; i < t.length; i += 2){
+    var n = parseFloat(t[i + 1]) || 0;
+    if(t[i] === '×') a[a.length - 1] *= n;
+    else if(t[i] === '÷') a[a.length - 1] = n === 0 ? NaN : a[a.length - 1] / n;
+    else { a.push(t[i]); a.push(n); }
+  }
+  var v = a[0];
+  for(var j = 1; j < a.length; j += 2) v = a[j] === '+' ? v + a[j + 1] : v - a[j + 1];
+  return v;
+}
+function calcFmt(v){
+  if(!isFinite(v)) return 'エラー';
+  var r = Math.round(v * 100) / 100;
+  return r.toLocaleString('ja-JP', { maximumFractionDigits: 2 });
+}
+function calcDraw(){
+  var v = calcEval(calcToks);
+  $('calcExpr').textContent = calcToks.map(function(t){ return calcIsOp(t) ? ' ' + t + ' ' : Number(t).toLocaleString('ja-JP'); }).join('');
+  $('calcVal').textContent = calcFmt(v);
+  $('calcSet').disabled = !isFinite(v) || Math.round(v) < 0 || !calcToks.length;
+}
+function calcKey(k){
+  var last = calcToks.length ? calcToks[calcToks.length - 1] : null;
+  if(k === 'C'){ calcToks = []; }
+  else if(k === 'del'){
+    if(last == null){}
+    else if(calcIsOp(last) || last.length <= 1) calcToks.pop();
+    else calcToks[calcToks.length - 1] = last.slice(0, -1);
+  }
+  else if(k === '='){
+    var v = calcEval(calcToks);
+    calcToks = isFinite(v) && v >= 0 ? [String(Math.round(v * 100) / 100)] : [];
+    if(!isFinite(v)) toast('0で割ることはできません');
+  }
+  else if(calcIsOp(k)){
+    if(last == null) return;
+    if(calcIsOp(last)) calcToks[calcToks.length - 1] = k; else calcToks.push(k);
+  }
+  else {   // 数字
+    if(last == null || calcIsOp(last)){ calcToks.push(k === '00' ? '0' : k); }
+    else if(last.indexOf('.') >= 0){ calcToks[calcToks.length - 1] = k === '00' ? '0' : k; }   // 「=」で小数になった答えの続きに打ったら新しい数にする
+    else if(last === '0'){ calcToks[calcToks.length - 1] = k === '00' ? '0' : k; }
+    else if(last.length + k.length <= 9){ calcToks[calcToks.length - 1] = last + k; }
+  }
+  calcDraw();
+}
+function calcOpen(){ $('calcBack').hidden = false; $('calcFab').classList.add('hide'); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); calcDraw(); }
+function calcShut(){ $('calcBack').hidden = true; calcFabSync(); }
+// 文字を打っている間（キーボードが出ている間）と合言葉の画面では、丸ボタンを隠す（キーボードの上に浮かせない）
+function calcFabSync(){
+  var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'file';
+  $('calcFab').classList.toggle('hide', !!typing || $('lsPane').hidden || !$('calcBack').hidden);
+}
+$('calcFab').addEventListener('click', calcOpen);
+$('calcClose').addEventListener('click', calcShut);
+$('calcBack').addEventListener('click', function(e){ if(e.target === this) calcShut(); });
+$('calcKeys').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b) calcKey(b.getAttribute('data-k')); });
+$('calcSet').addEventListener('click', function(){
+  var v = Math.round(calcEval(calcToks));
+  if(!isFinite(v) || v < 0) return;
+  lsDraft.cost = String(v); lsSave(); $('lsCost').value = lsDraft.cost;
+  calcShut(); toast('原価に ' + v.toLocaleString('ja-JP') + '円 を入れました');
+});
+document.addEventListener('focusin', calcFabSync);
+document.addEventListener('focusout', function(){ setTimeout(calcFabSync, 60); });
+
 /* ---------- 起動 ---------- */
 lsRenderAll();
 lsLogRender();
 lsJobsBoot();
 if(localStorage.getItem(LS_PASS)) showApp(); else showGate();
+calcFabSync();
 
 if('serviceWorker' in navigator){
   // 新しい版が用意できたら自動で読み直す（開き直しを2回する必要をなくす）
