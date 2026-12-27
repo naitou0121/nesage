@@ -161,7 +161,7 @@ html:not(.embed) #lsOpenStep2{display:none}
 .lscatchips .lsdaychip{font-size:.8rem;min-height:38px}
 
 /* ---------- 電卓（v16・2026-12-27 納豆さん「左下に電卓のボタン・仕入れ値をセットで足す時に便利」） ---------- */
-.calcfab{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:40;width:52px;height:52px;border-radius:50%;
+.calcfab{display:flex;align-items:center;justify-content:center;position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:40;width:52px;height:52px;border-radius:50%;
   background:var(--pink);color:#fff;font-size:1.5rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.22);transition:transform .12s ease-out,opacity .15s}
 .calcfab:active{transform:scale(.92)}
 .calcfab.hide{opacity:0;pointer-events:none}
@@ -317,7 +317,7 @@ html:not(.embed) #lsOpenStep2{display:none}
   </div>
 </div>
 
-<button class="calcfab hide" id="calcFab" aria-label="電卓を開く">🧮</button>
+<button class="calcfab hide" id="calcFab" aria-label="電卓を開く"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.6"/><rect x="8" y="5.8" width="8" height="3.4" rx=".9" fill="#fff" stroke="none"/><g fill="#fff" stroke="none"><circle cx="8.9" cy="12.6" r="1.05"/><circle cx="12" cy="12.6" r="1.05"/><circle cx="15.1" cy="12.6" r="1.05"/><circle cx="8.9" cy="15.4" r="1.05"/><circle cx="12" cy="15.4" r="1.05"/><circle cx="15.1" cy="15.4" r="1.05"/><circle cx="8.9" cy="18.2" r="1.05"/><circle cx="12" cy="18.2" r="1.05"/><circle cx="15.1" cy="18.2" r="1.05"/></g></svg></button>
 <div class="calcback" id="calcBack" hidden>
   <div class="calcsheet" role="dialog" aria-label="電卓">
     <div class="calchead"><b>電卓</b><button class="calcclose" id="calcClose">閉じる</button></div>
