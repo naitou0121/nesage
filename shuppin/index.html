@@ -184,6 +184,30 @@ html:not(.embed) #lsOpenStep2{display:none}
 .calckeys button.cl{color:var(--red)}
 .calcset{width:100%;min-height:50px;margin-top:8px;border-radius:10px;font-size:.98rem;font-weight:800;background:var(--brown);color:#fff}
 .calcset:disabled{opacity:.35}
+/* ---------- 正方形のカメラ（v18・2026-12-27 納豆さん「写真選択のカメラ、正方形で撮れる様に・光たいて撮れるといい」） ---------- */
+.lsphotobtns{display:flex;gap:8px}
+.lsphotobtns .lsbtn{flex:1;margin-top:8px}
+.camv{position:fixed;inset:0;z-index:70;background:#111;color:#fff;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 14px)}
+.camv[hidden]{display:none}
+.camtop{display:flex;align-items:center;justify-content:space-between;padding:0 12px 8px}
+.camtop button{min-width:64px;min-height:40px;font-size:.92rem;font-weight:800;color:#fff}
+.camtop span{font-size:.86rem;font-weight:700;opacity:.85}
+.camsq{position:relative;width:100%;max-width:min(100vw,calc(100vh - 250px));aspect-ratio:1;margin:0 auto;overflow:hidden;background:#000}
+.camsq video{width:100%;height:100%;object-fit:cover;display:block}
+.camfl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.camfl.go{animation:camflash .28s ease-out}
+@keyframes camflash{0%{opacity:.85}100%{opacity:0}}
+.camth{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 0;min-height:66px}
+.camth img{width:54px;height:54px;border-radius:6px;object-fit:cover;flex:none;border:1px solid rgba(255,255,255,.35);animation:campop .2s ease-out}
+@keyframes campop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.cambar{flex:1;display:flex;align-items:center;justify-content:space-around;padding:6px 18px 0}
+.camshot{width:72px;height:72px;border-radius:50%;background:#fff;border:4px solid #111;box-shadow:0 0 0 3px #fff;transition:transform .08s}
+.camshot:active{transform:scale(.9)}
+.camside{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);color:#fff}
+.camside.on{background:#ffd84a;color:#222}
+.camside[hidden]{display:block;visibility:hidden}
+.camnote{font-size:.74rem;text-align:center;opacity:.7;padding:4px 12px 0;min-height:1.4em}
 </style>
 </head>
 <body>
@@ -191,7 +215,7 @@ html:not(.embed) #lsOpenStep2{display:none}
 <header>
   <div class="hrow">
     <h1>🛍️ フリマル出品</h1>
-    <div class="ver">v17</div>
+    <div class="ver">v18</div>
   </div>
   <div class="qbar" id="lsQueueBar" hidden></div>
 </header>
@@ -219,7 +243,10 @@ html:not(.embed) #lsOpenStep2{display:none}
       <div class="lslabel">商品の写真 <span class="lsreq">必須</span><span class="lscount" id="lsPhotoCount"></span></div>
       <div class="photogrid" id="lsPhotos"></div>
       <input type="file" id="lsFileInput" accept="image/*" multiple hidden>
-      <button class="lsbtn sub" id="lsAddPhoto">写真を追加</button>
+      <div class="lsphotobtns">
+        <button class="lsbtn sub" id="lsCamOpen">カメラで撮る（正方形）</button>
+        <button class="lsbtn sub" id="lsAddPhoto">写真から選ぶ</button>
+      </div>
     </div>
 
     <div class="lssec">
@@ -313,8 +340,20 @@ html:not(.embed) #lsOpenStep2{display:none}
     </div>
 
     <button class="lsbtn sub" id="lsRepass" style="margin-top:14px">合言葉を入れ直す</button>
-    <div class="lsver">出品 v17</div>
+    <div class="lsver">出品 v18</div>
   </div>
+</div>
+
+<div class="camv" id="camV" hidden>
+  <div class="camtop"><button id="camClose">閉じる</button><span id="camCount"></span><button id="camDone">完了</button></div>
+  <div class="camsq"><video id="camVideo" playsinline muted autoplay></video><i class="camfl" id="camFlash"></i></div>
+  <div class="camth" id="camThumbs"></div>
+  <div class="cambar">
+    <button class="camside" id="camLight" hidden aria-label="ライト"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5.5 13.5H11l-1 8 7.5-11H12z"/></svg></button>
+    <button class="camshot" id="camShot" aria-label="撮る"></button>
+    <span class="camside" hidden></span>
+  </div>
+  <div class="camnote" id="camNote"></div>
 </div>
 
 <button class="calcfab hide" id="calcFab" aria-label="電卓を開く"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.8" width="14" height="18.4" rx="2.6"/><rect x="8" y="5.8" width="8" height="3.4" rx=".9" fill="#fff" stroke="none"/><g fill="#fff" stroke="none"><circle cx="8.9" cy="12.6" r="1.05"/><circle cx="12" cy="12.6" r="1.05"/><circle cx="15.1" cy="12.6" r="1.05"/><circle cx="8.9" cy="15.4" r="1.05"/><circle cx="12" cy="15.4" r="1.05"/><circle cx="15.1" cy="15.4" r="1.05"/><circle cx="8.9" cy="18.2" r="1.05"/><circle cx="12" cy="18.2" r="1.05"/><circle cx="15.1" cy="18.2" r="1.05"/></g></svg></button>
@@ -695,6 +734,72 @@ function lsRenderPhotos(){
 }
 
 $('lsAddPhoto').addEventListener('click', function(){ $('lsFileInput').click(); });
+
+/* 正方形のカメラ（v18）。画面の中で撮って、真ん中を正方形に切り、追加の時と同じ 800px・品質0.7 で写真の列に足す。
+ * ライトは、端末が「点けられる」と答えた時だけボタンを出す（点けっぱなし・閉じたら消える） */
+var camStream = null, camHi = [], camLightOn = false, camHadName = false;
+function camTrack(){ return camStream ? camStream.getVideoTracks()[0] : null; }
+function camDraw(){
+  $('camCount').textContent = lsDraft.photos.length + '／10枚';
+  $('camThumbs').innerHTML = lsDraft.photos.map(function(src){ return '<img src="' + src + '" alt="">'; }).join('');
+  var th = $('camThumbs'); th.scrollLeft = th.scrollWidth;
+}
+function camOpen(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast('この端末ではカメラが使えません。「写真から選ぶ」を使ってください'); return; }
+  if(lsDraft.photos.length >= 10){ toast('写真は10枚までです'); return; }
+  camHi = []; camLightOn = false; camHadName = !!$('lsName').value.trim();
+  $('camV').hidden = false; $('calcFab').classList.add('hide');
+  $('camLight').hidden = true; $('camLight').classList.remove('on'); $('camNote').textContent = '';
+  camDraw();
+  navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } })
+    .then(function(st){
+      if($('camV').hidden){ st.getTracks().forEach(function(t){ t.stop(); }); return; }
+      camStream = st;
+      var v = $('camVideo'); v.srcObject = st; v.play().catch(function(){});
+      var tr = camTrack(), caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+      if(caps && caps.torch) $('camLight').hidden = false;
+      else $('camNote').textContent = 'この端末のカメラは、ここからライトを点けられません';
+    }, function(){ camShut(); toast('カメラの許可が出ていません'); });
+}
+function camStop(){
+  if(camStream){ camStream.getTracks().forEach(function(t){ t.stop(); }); camStream = null; }
+  $('camVideo').srcObject = null; camLightOn = false;
+}
+function camShut(){
+  camStop(); $('camV').hidden = true; calcFabSync(); lsRenderPhotos();
+  // 写真を選んだ時と同じ：商品名が空なら、撮った写真から読む
+  if(!camHadName && !$('lsName').value.trim() && camHi.length) lsReadName(camHi.slice(0, 6));
+  camHi = [];
+}
+function camSquare(v, max, q){
+  var vw = v.videoWidth, vh = v.videoHeight, side = Math.min(vw, vh), out = Math.min(side, max);
+  var cv = document.createElement('canvas'); cv.width = out; cv.height = out;
+  cv.getContext('2d').drawImage(v, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, out, out);
+  return cv.toDataURL('image/jpeg', q);
+}
+function camShot(){
+  var v = $('camVideo');
+  if(!v.videoWidth) return;
+  if(lsDraft.photos.length >= 10){ toast('写真は10枚までです'); return; }
+  var F = $('camFlash'); F.classList.remove('go'); void F.offsetWidth; F.classList.add('go');
+  lsDraft.photos.push(camSquare(v, 800, 0.7));
+  if(camHi.length < 6) camHi.push(camSquare(v, 1568, 0.85));
+  lsSave(); camDraw();
+  if(lsDraft.photos.length >= 10){ toast('10枚になりました'); camShut(); }
+}
+function camLight(){
+  var tr = camTrack(); if(!tr) return;
+  var want = !camLightOn;
+  tr.applyConstraints({ advanced: [{ torch: want }] }).then(function(){
+    camLightOn = want; $('camLight').classList.toggle('on', want);
+  }, function(){ $('camLight').hidden = true; $('camNote').textContent = 'ライトを点けられませんでした'; });
+}
+$('lsCamOpen').addEventListener('click', camOpen);
+$('camClose').addEventListener('click', camShut);
+$('camDone').addEventListener('click', camShut);
+$('camShot').addEventListener('click', camShot);
+$('camLight').addEventListener('click', camLight);
+document.addEventListener('visibilitychange', function(){ if(document.hidden && !$('camV').hidden) camShut(); });
 $('lsFileInput').addEventListener('change', function(){
   var files = [].slice.call(this.files);
   this.value = '';
