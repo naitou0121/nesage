@@ -96,6 +96,12 @@ select.lsinput{appearance:none;background-image:linear-gradient(45deg,transparen
   position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:11px;
   background:rgba(0,0,0,.62);color:#fff;font-size:.8rem;font-weight:800;line-height:22px;text-align:center;
 }
+.pslot .rot{
+  position:absolute;right:2px;bottom:2px;width:28px;height:28px;border-radius:14px;
+  background:rgba(0,0,0,.62);color:#fff;font-size:1rem;font-weight:800;line-height:28px;text-align:center;
+}
+.pslot .rot:active{background:var(--pink)}
+.pslot.turning img{opacity:.45}
 .pslot .num{position:absolute;left:3px;bottom:2px;font-size:.6rem;font-weight:800;color:#fff;
   background:rgba(0,0,0,.55);border-radius:3px;padding:0 4px}
 .pslot.first{border-color:var(--pink);border-width:2px}
@@ -185,7 +191,7 @@ html:not(.embed) #lsOpenStep2{display:none}
 <header>
   <div class="hrow">
     <h1>🛍️ フリマル出品</h1>
-    <div class="ver">v16</div>
+    <div class="ver">v17</div>
   </div>
   <div class="qbar" id="lsQueueBar" hidden></div>
 </header>
@@ -307,7 +313,7 @@ html:not(.embed) #lsOpenStep2{display:none}
     </div>
 
     <button class="lsbtn sub" id="lsRepass" style="margin-top:14px">合言葉を入れ直す</button>
-    <div class="lsver">出品 v16</div>
+    <div class="lsver">出品 v17</div>
   </div>
 </div>
 
@@ -657,12 +663,32 @@ function lsReadName(images){
     .then(function(){ lsReading = false; btn.disabled = false; btn.textContent = '📷 写真から商品名を読む'; });
 }
 
+/* 写真を右に90度回す（v17・2026-12-27 納豆さん「追加した写真をそこで90度ずつ回転」）。
+ * 回した絵を作り直して置き換える。大きさは変えない（縮めると、回すたびに写真が小さくなるため） */
+function lsRotate(src){
+  return new Promise(function(resolve, reject){
+    var img = new Image();
+    img.onload = function(){
+      var w = img.height, h = img.width;
+      var cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      var cx = cv.getContext('2d');
+      cx.translate(w, 0); cx.rotate(Math.PI / 2);
+      cx.drawImage(img, 0, 0, h, w);
+      resolve(cv.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = function(){ reject(new Error('img')); };
+    img.src = src;
+  });
+}
+var lsTurning = false;
 function lsRenderPhotos(){
   $('lsPhotos').innerHTML = lsDraft.photos.map(function(src, i){
     return '<div class="pslot' + (i === 0 ? ' first' : '') + '">' +
       '<img src="' + src + '" alt="">' +
       '<span class="num">' + (i === 0 ? '1枚目' : (i + 1)) + '</span>' +
-      '<button class="del" data-i="' + i + '">×</button>' +
+      '<button class="del" data-i="' + i + '" aria-label="この写真を消す">×</button>' +
+      '<button class="rot" data-i="' + i + '" aria-label="右に90度回す">↻</button>' +
     '</div>';
   }).join('');
   $('lsPhotoCount').textContent = lsDraft.photos.length ? lsDraft.photos.length + '枚（1枚目が表紙）' : '';
@@ -690,6 +716,19 @@ $('lsFileInput').addEventListener('change', function(){
     .catch(function(){ toast('写真の読み込みに失敗しました'); });
 });
 $('lsPhotos').addEventListener('click', function(e){
+  var r = e.target.closest('.rot');
+  if(r){
+    if(lsTurning) return;
+    var i = +r.getAttribute('data-i'), before = lsDraft.photos[i];
+    if(!before) return;
+    lsTurning = true; r.parentNode.classList.add('turning');
+    lsRotate(before).then(function(after){
+      if(lsDraft.photos[i] === before){ lsDraft.photos[i] = after; lsSave(); }
+      lsRenderPhotos();
+    }).catch(function(){ toast('回せませんでした'); lsRenderPhotos(); })
+      .then(function(){ lsTurning = false; });
+    return;
+  }
   var b = e.target.closest('.del');
   if(!b) return;
   lsDraft.photos.splice(+b.getAttribute('data-i'), 1);
