@@ -101,6 +101,13 @@ select.lsinput{appearance:none;background-image:linear-gradient(45deg,transparen
   background:rgba(0,0,0,.62);color:#fff;font-size:1rem;font-weight:800;line-height:28px;text-align:center;
 }
 .pslot .rot:active{background:var(--pink)}
+/* 並べ替え（v19）：長押しで持ち上げて、置きたい写真の上で離す */
+.pslot{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .15s ease-out,box-shadow .15s}
+.pslot img{pointer-events:none;-webkit-user-drag:none}
+.pslot.drag{z-index:5;transition:none;box-shadow:0 10px 24px rgba(0,0,0,.32);opacity:.92}
+.pslot.over{outline:3px solid var(--pink);outline-offset:1px}
+.pslot.landed{animation:psland .22s ease-out}
+@keyframes psland{from{transform:scale(1.12)}to{transform:none}}
 .pslot.turning img{opacity:.45}
 .pslot .num{position:absolute;left:3px;bottom:2px;font-size:.6rem;font-weight:800;color:#fff;
   background:rgba(0,0,0,.55);border-radius:3px;padding:0 4px}
@@ -215,7 +222,7 @@ html:not(.embed) #lsOpenStep2{display:none}
 <header>
   <div class="hrow">
     <h1>🛍️ フリマル出品</h1>
-    <div class="ver">v18</div>
+    <div class="ver">v19</div>
   </div>
   <div class="qbar" id="lsQueueBar" hidden></div>
 </header>
@@ -340,7 +347,7 @@ html:not(.embed) #lsOpenStep2{display:none}
     </div>
 
     <button class="lsbtn sub" id="lsRepass" style="margin-top:14px">合言葉を入れ直す</button>
-    <div class="lsver">出品 v18</div>
+    <div class="lsver">出品 v19</div>
   </div>
 </div>
 
@@ -730,7 +737,7 @@ function lsRenderPhotos(){
       '<button class="rot" data-i="' + i + '" aria-label="右に90度回す">↻</button>' +
     '</div>';
   }).join('');
-  $('lsPhotoCount').textContent = lsDraft.photos.length ? lsDraft.photos.length + '枚（1枚目が表紙）' : '';
+  $('lsPhotoCount').textContent = lsDraft.photos.length ? lsDraft.photos.length + '枚（1枚目が表紙' + (lsDraft.photos.length > 1 ? '・長押しで並べ替え' : '') + '）' : '';
 }
 
 $('lsAddPhoto').addEventListener('click', function(){ $('lsFileInput').click(); });
@@ -839,6 +846,63 @@ $('lsPhotos').addEventListener('click', function(e){
   lsDraft.photos.splice(+b.getAttribute('data-i'), 1);
   lsSave(); lsRenderPhotos();
 });
+
+/* 写真の並べ替え（v19・2026-12-27 納豆さん「写真の順番入れ替えできる様にして」）。
+ * 写真を長押し（0.25秒）で持ち上げ、指に付いてくる。置きたい写真の上で離すと、その位置に入る（間の写真は1つずつずれる）。
+ * 長押しの前に指が動いたら、いつもの画面スクロール。× と ↻ の上では始めない */
+(function(){
+  var grid = $('lsPhotos'), st = null;   // st = { el, i, x0, y0, timer, on, over }
+  function slotAt(x, y){
+    var els = grid.querySelectorAll('.pslot');
+    for(var k = 0; k < els.length; k++){
+      if(st && els[k] === st.el) continue;
+      var r = els[k].getBoundingClientRect();
+      if(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return k;
+    }
+    return -1;
+  }
+  function clearOver(){ var o = grid.querySelector('.pslot.over'); if(o) o.classList.remove('over'); }
+  function end(drop){
+    if(!st) return;
+    clearTimeout(st.timer);
+    var s0 = st; st = null;
+    clearOver();
+    if(!s0.on) return;
+    s0.el.classList.remove('drag'); s0.el.style.transform = '';
+    if(drop && s0.over >= 0 && s0.over !== s0.i){
+      var item = lsDraft.photos.splice(s0.i, 1)[0];
+      lsDraft.photos.splice(s0.over, 0, item);
+      lsSave(); lsRenderPhotos();
+      var el = grid.querySelectorAll('.pslot')[s0.over];
+      if(el) el.classList.add('landed');
+    }
+  }
+  grid.addEventListener('pointerdown', function(e){
+    if(st || lsTurning || lsDraft.photos.length < 2) return;
+    if(e.target.closest('button')) return;
+    var el = e.target.closest('.pslot'); if(!el) return;
+    var i = [].indexOf.call(grid.querySelectorAll('.pslot'), el);
+    st = { el: el, i: i, x0: e.clientX, y0: e.clientY, on: false, over: -1, id: e.pointerId };
+    st.timer = setTimeout(function(){
+      if(!st) return;
+      st.on = true; el.classList.add('drag'); el.style.transform = 'scale(1.1)';
+      try{ if(navigator.vibrate) navigator.vibrate(10); }catch(_){}
+    }, 250);
+  });
+  window.addEventListener('pointermove', function(e){
+    if(!st || e.pointerId !== st.id) return;
+    var dx = e.clientX - st.x0, dy = e.clientY - st.y0;
+    if(!st.on){ if(Math.abs(dx) > 8 || Math.abs(dy) > 8) end(false); return; }   // 長押しの前に動いた＝スクロール
+    st.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.1)';
+    var k = slotAt(e.clientX, e.clientY);
+    if(k !== st.over){ clearOver(); st.over = k; if(k >= 0) grid.querySelectorAll('.pslot')[k].classList.add('over'); }
+  });
+  window.addEventListener('pointerup', function(e){ if(st && e.pointerId === st.id) end(true); });
+  window.addEventListener('pointercancel', function(e){ if(st && e.pointerId === st.id) end(false); });
+  // 持ち上げている間は画面を動かさない（iPhone はこれが無いとスクロールが始まって持ち上げが外れる）
+  grid.addEventListener('touchmove', function(e){ if(st && st.on) e.preventDefault(); }, { passive: false });
+  grid.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+})();
 
 $('lsName').addEventListener('input', function(){ lsDraft.name = this.value; lsSave(); });
 /* メルカリで相場を見る（v15・2026-12-05）。商品名から作品名だけを取り出して検索を開く。開くだけで、読み取りや自動操作はしない */
